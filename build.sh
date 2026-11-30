@@ -15,8 +15,12 @@ cp Resources/AppIcon.icns "$bundle/Contents/Resources/AppIcon.icns"
 for localization in Resources/*.lproj; do
     /usr/bin/ditto "$localization" "$bundle/Contents/Resources/$(basename "$localization")"
 done
-"$toolchain/swiftc" -sdk "$sdk" -tools-directory "$toolchain" \
-    -target arm64-apple-macos27.0 -module-cache-path "$output/module-cache" \
-    -O Sources/*.swift -o "$bundle/Contents/MacOS/GoldenGateClock"
+for arch in arm64 x86_64; do
+    "$toolchain/swiftc" -sdk "$sdk" -tools-directory "$toolchain" \
+        -target "$arch-apple-macos14.0" -module-cache-path "$output/module-cache" \
+        -O Sources/*.swift -o "$output/GoldenGateClock-$arch"
+done
+"$toolchain/lipo" -create "$output/GoldenGateClock-arm64" "$output/GoldenGateClock-x86_64" \
+    -output "$bundle/Contents/MacOS/GoldenGateClock"
 /usr/bin/codesign --force --sign - "$bundle"
 printf '%s\n' "$bundle"

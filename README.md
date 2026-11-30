@@ -1,8 +1,8 @@
-# Solar Aerials 2.8
+# Solar Aerials
 
-适用于搭载 Apple 芯片的 macOS 27 Golden Gate。
+支持 macOS 14 Sonoma 及更高版本，包括 macOS 15 Sequoia、macOS 26 Tahoe 和 macOS 27 Golden Gate。安装包为通用版本，适用于运行受支持 macOS 的 Apple 芯片和 Intel Mac。Apple 从 macOS 14 开始提供原生航拍壁纸。
 
-[下载 macOS 安装包](https://github.com/oliver-nyk/solar-aerials/releases/tag/v2.8)。
+[下载 macOS 安装包](https://github.com/oliver-nyk/solar-aerials/releases/latest)。
 
 1. 退出菜单栏里仍在运行的旧版「金门壁纸」，再打开「Solar Aerials.app」。首次主动打开时，如果还未授权，macOS 会询问一次是否允许定位。设置窗口右上方的「风景地点」可选择航拍组。
 2. 要让应用接管当前桌面，先在「系统设置 → 壁纸」选择任意一张下列组内的原生航拍。
@@ -10,7 +10,7 @@
 
 应用会沿用 macOS 记住的定位授权，不会在以后打开时重复询问。如果曾拒绝，可以点击「打开定位设置」，在「隐私与安全性 → 定位服务」中更改。
 
-支持金门大桥、太浩湖、红杉国家公园、索诺马、俄勒冈海岸、纪念碑谷、大峡谷、夏威夷云海、中国长城、格陵兰，共 26 段 Apple 原生航拍。不同机型或系统版本的壁纸目录可能不同，可选组以本机可读的目录为准。
+可选地点来自本机的 Apple 航拍目录。金门大桥、太浩湖、红杉国家公园等地点和时段按各系统提供的素材显示。某组选项只剩一段视频时仍可使用。目录为空时，可先打开系统壁纸设置以加载航拍目录，再回到应用。
 
 应用界面跟随 macOS 的语言设置，支持英语、简体中文和繁体中文。其他语言使用英文界面。新版只运行一个实例，重复打开会回到已有实例。如果曾为旧版启用登录时启动，可以在系统设置中关闭旧副本的登录项，再在新版中启用。
 
@@ -34,7 +34,7 @@
 
 ## 构建
 
-装有 macOS 27 SDK 的 Xcode 后，在源码目录运行 `bash ./build.sh`。应用生成在 `build/Solar Aerials.app`，使用本地临时签名。
+在装有 Xcode 的 Mac 上，从源码目录运行 `bash ./build.sh`。应用生成在 `build/Solar Aerials.app`，使用本地临时签名。
 
 ## 图标
 
