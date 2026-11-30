@@ -26,6 +26,13 @@ struct SettingsSnapshot: Equatable {
 final class SettingsModel: ObservableObject {
     @Published var snapshot = SettingsSnapshot()
     @Published var editingSchedule: CustomScheduleDraft?
+    @Published var catalog = SettingsCatalog()
+}
+
+struct SettingsCatalog {
+    var locations: [AerialLocation] = []
+    var thumbnails: [String: NSImage] = [:]
+    var clipNames: [String: String] = [:]
 }
 
 struct SettingsActions {
@@ -45,12 +52,12 @@ struct SettingsActions {
 
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
-    let locations: [AerialLocation]
-    let thumbnails: [String: NSImage]
-    let clipNames: [String: String]
     let actions: SettingsActions
 
     private var state: SettingsSnapshot { model.snapshot }
+    private var locations: [AerialLocation] { model.catalog.locations }
+    private var thumbnails: [String: NSImage] { model.catalog.thumbnails }
+    private var clipNames: [String: String] { model.catalog.clipNames }
     private var selectedLocation: AerialLocation? { locations.first { $0.id == state.locationID } }
 
     var body: some View {
@@ -132,7 +139,7 @@ struct SettingsView: View {
                     if scheduledScenes.count < 4 { Spacer(minLength: 0) }
                 }
             } else {
-                Text(tr("No landscapes with time-of-day variants are available."))
+                Text(tr("No supported aerials are available yet. Open Wallpaper settings to load this Mac’s catalog."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

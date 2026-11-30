@@ -4,7 +4,7 @@ struct AerialClip: Decodable, Equatable {
     let id: String
     let shotID: String?
     let localizedNameKey: String?
-    let subcategories: [String]?
+    let accessibilityLabel: String?
 }
 
 struct AerialLocation: Identifiable, Equatable {
@@ -17,13 +17,7 @@ struct AerialLocation: Identifiable, Equatable {
 
 struct WallpaperLibrary {
     private struct Manifest: Decodable {
-        struct Category: Decodable {
-            struct Subcategory: Decodable { let id: String }
-            let localizedNameKey: String
-            let subcategories: [Subcategory]?
-        }
         let assets: [AerialClip]
-        let categories: [Category]
     }
 
     static let defaultLocationID = "golden-gate"
@@ -43,55 +37,130 @@ struct WallpaperLibrary {
         ("greenland", tr("Greenland"), [.day: "GL_G002_C002", .evening: "GL_G010_C006"])
     ]
 
+    // Older Apple catalogs may omit the production shot identifier.
+    private static let shotByAssetID: [String: String] = [
+        "4207734D-74FE-4F92-B5E1-6EC8DEE24A15": "GG_A_SUNSET",
+        "6511D2B5-E185-4886-9505-B4004E920D27": "GG_A_DAY",
+        "3FD9FD5C-6DC5-4362-9932-4087C942F1C5": "GG_A_EVENING",
+        "86E89C23-C39B-44C8-A985-E56EEA6456FE": "GG_A_NIGHT",
+        "4C108785-A7BA-422E-9C79-B0129F1D5550": "TA_L_002",
+        "B2FC91ED-6891-4DEB-85A1-268B2B4160B6": "TA_L_001",
+        "52ACB9B8-75FC-4516-BC60-4550CFF3B661": "TA_D_001",
+        "CF6347E2-4F81-4410-8892-4830991B6C5A": "TA_D_002",
+        "6D6834A4-2F0F-479A-B053-7D4DC5CB8EB7": "A007_C0001",
+        "F88CDF4A-9681-4D1F-88FE-34F1A3C6A62B": "A010_C0005",
+        "97C3047F-ED39-472C-9778-CABF25D8682D": "A018_C0002",
+        "94DAB450-A650-4DFC-99B2-A0F0D8AD6649": "S013_C001_F01",
+        "C3C48B18-E4AE-4A62-877D-0B0D74CDC9E0": "S009_C018_F01",
+        "8A57476A-E177-4AAD-B317-643F681584E1": "R006_C013_S05",
+        "15A8BC97-45AC-45DC-9AF9-313808C578BC": "R004_C012_F01",
+        "AB7FC3C3-8853-45CD-AB6E-89F0985C2922": "M012_C065_S04",
+        "100858D2-FE01-4B70-8E2D-3FCF20AFE6B5": "M007_C007_F01",
+        "8002C4C8-C611-4894-A068-3D3A3C03472A": "G010_C026_0107KE",
+        "E334A6D2-7145-47C8-9B00-C20DED08B2D5": "G007_C004",
+        "F9F918CD-E15F-4F01-A326-84A44650C5C9": "G009_C003_010678",
+        "258A6797-CC13-4C3A-AB35-4F25CA3BF474": "H004_C009",
+        "82BD33C9-B6D2-47E7-9C42-AA3B7758921A": "H004_C007",
+        "044AD56C-A107-41B2-90CC-E60CCACFBCF5": "C003_C003",
+        "F0236EC5-EE72-4058-A6CE-1F7D2E8253BF": "C001_C005",
+        "EE01F02D-1413-436C-AB05-410F224A5B7B": "GL_G010_C006",
+        "2F52E34C-39D4-4AB1-9025-8F7141FAA720": "GL_G002_C002",
+    ]
+
     private let defaultSunset = URL(fileURLWithPath: "/System/Library/Wallpapers/.default/Golden Gate.mov")
-    private let resources = URL(fileURLWithPath: "/System/Library/ExtensionKit/Extensions/WallpaperAerialsExtension.appex/Contents/Resources", isDirectory: true)
-    private let videoDirectory: URL
+    private let thumbnailDirectories: [URL]
+    private let videoDirectories: [URL]
+    private let builtInSunsetAvailable: Bool
     private let clipNames: [String: String]
     let locations: [AerialLocation]
     let assetIDs: Set<String>
 
-    init() {
+    init(majorVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
+         manifestURLs: [URL]? = nil, videoDirectories: [URL]? = nil, thumbnailDirectories: [URL]? = nil) {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        videoDirectory = support.appendingPathComponent("com.apple.wallpaper/aerials/videos", isDirectory: true)
-        let namesPath = resources.appendingPathComponent("TVIdleScreenStrings.bundle/Contents/Resources/Localizable.nocache.loctable")
-        let names = (try? Data(contentsOf: namesPath)).flatMap {
-            try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: Any]
-        }
+        let user = support.appendingPathComponent("com.apple.wallpaper/aerials", isDirectory: true)
+        let system = URL(fileURLWithPath: "/System/Library/ExtensionKit/Extensions/WallpaperAerialsExtension.appex/Contents/Resources")
+        let legacy = URL(fileURLWithPath: "/Library/Application Support/com.apple.idleassetsd/Customer", isDirectory: true)
+        let usingModernCache = majorVersion >= 26
+        builtInSunsetAvailable = majorVersion >= 27
+
+        let catalogs = usingModernCache ? [
+            user.appendingPathComponent("manifest/entries.json"),
+            system.appendingPathComponent("entries.json")
+        ] : [legacy.appendingPathComponent("entries.json")]
+        let resourceRoots = usingModernCache ? [user.appendingPathComponent("manifest"), system] : [legacy]
+        let videoRoots = usingModernCache ? [user.appendingPathComponent("videos")]
+            : ["4KSDR240FPS", "4KHDR240FPS", "4KSDR", "4KHDR", "1080SDR"].map { legacy.appendingPathComponent($0) }
+        self.videoDirectories = videoDirectories ?? videoRoots
+        let previews = (usingModernCache ? [user] : [legacy]) + resourceRoots
+        self.thumbnailDirectories = thumbnailDirectories ?? previews.flatMap { [$0.appendingPathComponent("thumbnails"), $0] }
+
         let language = Bundle.main.preferredLocalizations.first
         let namesKey = ["zh-Hans": "zh_CN", "zh-Hant": "zh_TW"][language ?? ""] ?? "en"
-        let englishNames = names?["en"] as? [String: String] ?? [:]
-        clipNames = englishNames.merging(names?[namesKey] as? [String: String] ?? [:]) { _, localized in localized }
+        clipNames = Self.localizedNames(in: resourceRoots, language: namesKey)
 
-        let manifestURL = resources.appendingPathComponent("entries.json")
-        let manifest = (try? Data(contentsOf: manifestURL)).flatMap { try? JSONDecoder().decode(Manifest.self, from: $0) }
-        let landscapeIDs = Set(manifest?.categories.first { $0.localizedNameKey == "AerialCategoryLandscapes" }?
-            .subcategories?.map(\.id) ?? [])
-        let entries = (manifest?.assets ?? []).reduce(into: [String: AerialClip]()) { entries, entry in
-            if let key = entry.shotID, UUID(uuidString: entry.id) != nil,
-               entry.subcategories?.contains(where: landscapeIDs.contains) == true, entries[key] == nil {
-                entries[key] = entry
+        let knownShots = Set(Self.landscapeSets.flatMap { $0.shots.values })
+        let manifests = (manifestURLs ?? catalogs).compactMap { url in
+            (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(Manifest.self, from: $0) }
+        }
+        let entries = manifests.flatMap(\.assets).reduce(into: [String: AerialClip]()) { entries, entry in
+            guard let id = UUID(uuidString: entry.id) else { return }
+            let shot = entry.shotID.flatMap { knownShots.contains($0) ? $0 : nil }
+                ?? Self.shotByAssetID[id.uuidString]
+            if let shot, entries[shot] == nil {
+                entries[shot] = AerialClip(id: id.uuidString, shotID: shot, localizedNameKey: entry.localizedNameKey,
+                                         accessibilityLabel: entry.accessibilityLabel)
             }
         }
         locations = Self.landscapeSets.compactMap { group in
             let clips = group.shots.compactMapValues { entries[$0] }
-            guard clips.count >= 2 else { return nil }
+            guard !clips.isEmpty else { return nil }
             return AerialLocation(id: group.id, title: group.title, clips: clips)
         }
         assetIDs = Set(locations.flatMap { $0.clips.values.map { $0.id.uppercased() } })
     }
 
-    func thumbnail(for clip: AerialClip) -> URL {
-        resources.appendingPathComponent(clip.id + ".png")
+    private static func localizedNames(in roots: [URL], language: String) -> [String: String] {
+        func read(_ url: URL) -> [String: Any] {
+            guard let data = try? Data(contentsOf: url) else { return [:] }
+            return (try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]) ?? [:]
+        }
+        let modernLanguage = ["zh_CN": "zh-Hans", "zh_TW": "zh-Hant"][language] ?? language
+        var result: [String: String] = [:]
+        for root in roots.reversed() {
+            let bundle = root.appendingPathComponent("TVIdleScreenStrings.bundle")
+            for base in [bundle, bundle.appendingPathComponent("Contents/Resources")] {
+                let table = read(base.appendingPathComponent("Localizable.nocache.loctable"))
+                var visited = Set<String>()
+                for key in ["en_US", "en", language, modernLanguage] where visited.insert(key).inserted {
+                    result.merge(table[key] as? [String: String] ?? [:]) { _, newer in newer }
+                    let directory = base.appendingPathComponent(key + ".lproj")
+                    for name in ["Localizable.strings", "Localizable.nocache.strings"] {
+                        result.merge(read(directory.appendingPathComponent(name)).compactMapValues { $0 as? String }) { _, newer in newer }
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    func thumbnail(for clip: AerialClip) -> URL? {
+        for directory in thumbnailDirectories {
+            for pathExtension in ["png", "jpg", "heic"] {
+                let url = directory.appendingPathComponent(clip.id).appendingPathExtension(pathExtension)
+                if FileManager.default.isReadableFile(atPath: url.path) { return url }
+            }
+        }
+        return nil
     }
 
     func name(for clip: AerialClip) -> String {
-        clip.localizedNameKey.flatMap { clipNames[$0] } ?? clip.shotID ?? clip.id
+        clip.localizedNameKey.flatMap { clipNames[$0] } ?? clip.accessibilityLabel ?? clip.shotID ?? clip.id
     }
 
     func localVideo(for clip: AerialClip) -> URL? {
-        if clip.shotID == "GG_A_SUNSET", Self.isVideo(defaultSunset) { return defaultSunset }
-        let video = videoDirectory.appendingPathComponent(clip.id + ".mov")
-        return Self.isVideo(video) ? video : nil
+        if builtInSunsetAvailable, clip.shotID == "GG_A_SUNSET", Self.isVideo(defaultSunset) { return defaultSunset }
+        return videoDirectories.lazy.map { $0.appendingPathComponent(clip.id + ".mov") }.first(where: Self.isVideo)
     }
 
     private static func isVideo(_ url: URL) -> Bool {

@@ -9,7 +9,7 @@ private let showInDockPreference = "showInDock"
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preconcurrency CLLocationManagerDelegate {
     private let settings = UserDefaults.standard
-    private let library = WallpaperLibrary()
+    private var library = WallpaperLibrary()
     private let nativeWallpaper = NativeWallpaper()
     private let workspace = NSWorkspace.shared
     private let menu = NSMenu()
@@ -100,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
+        reloadCatalog()
         requestLocation(prompt: takeForegroundPromptRequest())
         publishSettings()
     }
@@ -288,16 +289,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
                 apply: { [weak self] in self?.applyNow() },
                 openWallpaperSettings: { [weak self] in self?.openWallpaperSettings() }
             )
-            var thumbnails: [String: NSImage] = [:]
-            var clipNames: [String: String] = [:]
-            for clip in library.locations.flatMap({ $0.clips.values }) {
-                if let image = NSImage(contentsOf: library.thumbnail(for: clip)) {
-                    thumbnails[clip.id] = image
-                }
-                clipNames[clip.id] = library.name(for: clip)
-            }
-            let view = SettingsView(model: settingsModel, locations: library.locations, thumbnails: thumbnails,
-                                    clipNames: clipNames, actions: actions)
+            publishCatalog()
+            let view = SettingsView(model: settingsModel, actions: actions)
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
             window.title = appName
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
@@ -316,6 +309,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
         settingsWindow?.makeKeyAndOrderFront(nil)
         requestLocation(prompt: takeForegroundPromptRequest())
         publishSettings()
+    }
+
+    private func reloadCatalog() {
+        let updated = WallpaperLibrary()
+        let changed = updated.locations != library.locations
+        library = updated
+        if changed {
+            schedule = nil
+            lastAppliedScene = nil
+            message = nil
+            publishCatalog()
+            refresh(force: true)
+        }
+    }
+
+    private func publishCatalog() {
+        var catalog = SettingsCatalog(locations: library.locations)
+        for clip in library.locations.flatMap({ $0.clips.values }) {
+            if let url = library.thumbnail(for: clip), let image = NSImage(contentsOf: url) {
+                catalog.thumbnails[clip.id] = image
+            }
+            catalog.clipNames[clip.id] = library.name(for: clip)
+        }
+        settingsModel.catalog = catalog
     }
 
     private func takeForegroundPromptRequest() -> Bool {
