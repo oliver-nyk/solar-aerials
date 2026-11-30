@@ -2,6 +2,8 @@
 
 适用于搭载 Apple 芯片的 macOS 27 Golden Gate。
 
+[下载 macOS 安装包](https://github.com/oliver-nyk/solar-aerials/releases/tag/v2.8)。
+
 1. 退出菜单栏里仍在运行的旧版「金门壁纸」，再打开「Solar Aerials.app」。首次主动打开时，如果还未授权，macOS 会询问一次是否允许定位。设置窗口右上方的「风景地点」可选择航拍组。
 2. 要让应用接管当前桌面，先在「系统设置 → 壁纸」选择任意一张下列组内的原生航拍。
 3. 在应用中开启「自动切换壁纸」，然后在「切换时间」中选择「日出与日落」或「自定义时间」。
@@ -32,7 +34,7 @@
 
 ## 构建
 
-装有 macOS 27 SDK 的 Xcode 后，在源码目录运行 `./build.sh`。应用生成在 `build/Solar Aerials.app`，使用本地临时签名。
+装有 macOS 27 SDK 的 Xcode 后，在源码目录运行 `bash ./build.sh`。应用生成在 `build/Solar Aerials.app`，使用本地临时签名。
 
 ## 图标
 
