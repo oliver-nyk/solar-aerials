@@ -69,11 +69,13 @@ struct CustomScheduleEditor: View {
             HStack {
                 Spacer()
                 Button(tr("Cancel")) { dismiss() }
+                    .aerialButtonStyle()
                     .keyboardShortcut(.cancelAction)
                 Button(tr("Save")) {
                     save(selectedMinutes)
                     dismiss()
                 }
+                .aerialButtonStyle(prominent: true)
                 .keyboardShortcut(.defaultAction)
                 .disabled(CustomSchedule(minutes: selectedMinutes) == nil)
             }

@@ -5,6 +5,35 @@ struct AerialClip: Decodable, Equatable {
     let shotID: String?
     let localizedNameKey: String?
     let accessibilityLabel: String?
+    let fourKHighFrameRate: URL?
+    let fourKHDRHighFrameRate: URL?
+    let fourKSDR: URL?
+    let fourKHDR: URL?
+    let fullHDSDR: URL?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, shotID, localizedNameKey, accessibilityLabel
+        case fourKHighFrameRate = "url-4K-SDR-240FPS"
+        case fourKHDRHighFrameRate = "url-4K-HDR-240FPS"
+        case fourKSDR = "url-4K-SDR"
+        case fourKHDR = "url-4K-HDR"
+        case fullHDSDR = "url-1080-SDR"
+    }
+
+    var downloads: [(directory: String, url: URL?)] {
+        [("4KSDR240FPS", fourKHighFrameRate), ("4KHDR240FPS", fourKHDRHighFrameRate),
+         ("4KSDR", fourKSDR), ("4KHDR", fourKHDR), ("1080SDR", fullHDSDR)]
+    }
+
+    func fillingMissingMetadata(from fallback: AerialClip?) -> AerialClip {
+        AerialClip(id: id, shotID: shotID ?? fallback?.shotID,
+                   localizedNameKey: localizedNameKey ?? fallback?.localizedNameKey,
+                   accessibilityLabel: accessibilityLabel ?? fallback?.accessibilityLabel,
+                   fourKHighFrameRate: fourKHighFrameRate ?? fallback?.fourKHighFrameRate,
+                   fourKHDRHighFrameRate: fourKHDRHighFrameRate ?? fallback?.fourKHDRHighFrameRate,
+                   fourKSDR: fourKSDR ?? fallback?.fourKSDR, fourKHDR: fourKHDR ?? fallback?.fourKHDR,
+                   fullHDSDR: fullHDSDR ?? fallback?.fullHDSDR)
+    }
 }
 
 struct AerialLocation: Identifiable, Equatable {
@@ -70,6 +99,7 @@ struct WallpaperLibrary {
     private let defaultSunset = URL(fileURLWithPath: "/System/Library/Wallpapers/.default/Golden Gate.mov")
     private let thumbnailDirectories: [URL]
     private let videoDirectories: [URL]
+    private let usingModernCache: Bool
     private let builtInSunsetAvailable: Bool
     private let clipNames: [String: String]
     let locations: [AerialLocation]
@@ -81,7 +111,7 @@ struct WallpaperLibrary {
         let user = support.appendingPathComponent("com.apple.wallpaper/aerials", isDirectory: true)
         let system = URL(fileURLWithPath: "/System/Library/ExtensionKit/Extensions/WallpaperAerialsExtension.appex/Contents/Resources")
         let legacy = URL(fileURLWithPath: "/Library/Application Support/com.apple.idleassetsd/Customer", isDirectory: true)
-        let usingModernCache = majorVersion >= 26
+        usingModernCache = majorVersion >= 26
         builtInSunsetAvailable = majorVersion >= 27
 
         let catalogs = usingModernCache ? [
@@ -107,9 +137,15 @@ struct WallpaperLibrary {
             guard let id = UUID(uuidString: entry.id) else { return }
             let shot = entry.shotID.flatMap { knownShots.contains($0) ? $0 : nil }
                 ?? Self.shotByAssetID[id.uuidString]
-            if let shot, entries[shot] == nil {
-                entries[shot] = AerialClip(id: id.uuidString, shotID: shot, localizedNameKey: entry.localizedNameKey,
-                                         accessibilityLabel: entry.accessibilityLabel)
+            if let shot {
+                if let existing = entries[shot] {
+                    if existing.id == id.uuidString { entries[shot] = existing.fillingMissingMetadata(from: entry) }
+                } else {
+                    entries[shot] = AerialClip(id: id.uuidString, shotID: shot, localizedNameKey: entry.localizedNameKey,
+                                             accessibilityLabel: entry.accessibilityLabel, fourKHighFrameRate: entry.fourKHighFrameRate,
+                                             fourKHDRHighFrameRate: entry.fourKHDRHighFrameRate, fourKSDR: entry.fourKSDR,
+                                             fourKHDR: entry.fourKHDR, fullHDSDR: entry.fullHDSDR)
+                }
             }
         }
         locations = Self.landscapeSets.compactMap { group in
@@ -163,7 +199,19 @@ struct WallpaperLibrary {
         return videoDirectories.lazy.map { $0.appendingPathComponent(clip.id + ".mov") }.first(where: Self.isVideo)
     }
 
-    private static func isVideo(_ url: URL) -> Bool {
+    func download(for clip: AerialClip) -> AerialDownload? {
+        for (format, source) in clip.downloads {
+            let directory = usingModernCache ? videoDirectories.first
+                : videoDirectories.first { $0.lastPathComponent == format }
+            if let directory, let source, AerialDownload.isAppleURL(source) {
+                return AerialDownload(clip: clip, source: source,
+                                      destination: directory.appendingPathComponent(clip.id + ".mov"))
+            }
+        }
+        return nil
+    }
+
+    static func isVideo(_ url: URL) -> Bool {
         guard let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize), bytes > 1_000_000,
               let file = try? FileHandle(forReadingFrom: url) else { return false }
         defer { try? file.close() }

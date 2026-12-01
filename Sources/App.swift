@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
     private let workspace = NSWorkspace.shared
     private let menu = NSMenu()
     private let settingsModel = SettingsModel()
+    private let downloads = AerialDownloads()
     private let locationManager = CLLocationManager()
     private let locationPromptKey = "didStartLocationAuthorizationOnMac"
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -177,7 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
             return
         }
         guard library.localVideo(for: entry) != nil else {
-            message = tr("%@ isn't downloaded. You can get it in Wallpaper settings.", library.name(for: entry))
+            message = tr("%@ isn’t downloaded yet.", library.name(for: entry))
             return
         }
         do {
@@ -196,49 +197,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
     func menuWillOpen(_ menu: NSMenu) {
         menu.removeAllItems()
         add(tr("Open Settings…"), action: #selector(showSettingsWindow), icon: "macwindow")
-        if let aerialLocation { add(tr("Landscape · %@", aerialLocation.title), icon: "photo.on.rectangle") }
-        menu.addItem(.separator())
-        let date = Date()
-        let current = scheduleState(at: date)
-        if let current {
-            add(tr("Local Time %@ · %@", clock(date), current.scene.title), icon: current.scene.symbol)
-            if scheduleMode == .solar, let schedule = solarSchedule(at: date) {
-                add(tr("Sunrise %@ · Sunset %@", clock(schedule.sunrise), clock(schedule.sunset)))
-                add(tr("Civil Dusk %@", clock(schedule.dusk)))
-            } else {
-                add(scheduleMode.title, icon: "calendar")
-            }
-            if enabled, let next = current.next {
-                add(tr("Next Change · %@", format(next, from: date)))
-            } else {
-                add(enabled ? tr("No upcoming change") : tr("Automatic switching is paused"))
-            }
-        } else {
-            add(scheduleMode == .solar ? locationStatus : tr("No scene scheduled"), icon: "location")
-        }
-        if let message {
-            add(message)
-        }
         menu.addItem(.separator())
         let toggle = add(tr("Automatically Switch Wallpaper"), action: #selector(toggleAutomatic), icon: "clock")
         toggle.state = enabled ? .on : .off
+        let currentClip = scheduleState(at: Date()).flatMap { aerialLocation?.clips[$0.scene] }
+        let canApply = currentClip.flatMap { library.localVideo(for: $0) } != nil
         add(tr(syncScreenSaver ? "Apply Current Scene" : "Apply Current Wallpaper"),
-            action: current == nil ? nil : #selector(applyNow), icon: "photo")
-        add(tr("Open Wallpaper Settings"), action: #selector(openWallpaperSettings), icon: "gear")
-        if scheduleMode == .solar && needsLocationSettings {
-            add(tr("Open Location Settings"), action: #selector(openLocationSettings), icon: "location")
-        }
-
-        if let aerialLocation {
-            let ready = aerialLocation.clips.values.filter { library.localVideo(for: $0) != nil }.count
-            add(tr("Local Videos %ld/%ld", ready, aerialLocation.scenes.count), icon: "film")
-        }
-
+            action: canApply ? #selector(applyNow) : nil, icon: "photo")
         menu.addItem(.separator())
-        let login = SMAppService.mainApp.status
-        let loginItem = add(login == .requiresApproval ? tr("Allow Launch at Login in System Settings…") : tr("Launch at Login"),
-                            action: #selector(toggleLogin), icon: "person.crop.circle")
-        loginItem.state = login == .enabled ? .on : .off
         add(tr("Quit %@", appName), action: #selector(quit), key: "q")
     }
 
@@ -287,10 +253,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
                 retryLocation: { [weak self] in self?.requestLocation(force: true); self?.publishSettings() },
                 toggleTimeZoneEstimate: { [weak self] in self?.toggleTimeZoneEstimate() },
                 apply: { [weak self] in self?.applyNow() },
-                openWallpaperSettings: { [weak self] in self?.openWallpaperSettings() }
+                openWallpaperSettings: { [weak self] in self?.openWallpaperSettings() },
+                prepareDownloads: { [weak self] in self?.prepareDownloads($0) },
+                startDownloads: { [weak self] in self?.startDownloads($0) }
             )
             publishCatalog()
-            let view = SettingsView(model: settingsModel, actions: actions)
+            let view = SettingsView(model: settingsModel, downloads: downloads, actions: actions)
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
             window.title = appName
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
@@ -331,8 +299,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
                 catalog.thumbnails[clip.id] = image
             }
             catalog.clipNames[clip.id] = library.name(for: clip)
+            if library.download(for: clip) != nil { catalog.downloadableIDs.insert(clip.id) }
         }
         settingsModel.catalog = catalog
+    }
+
+    private func prepareDownloads(_ clips: [AerialClip]) {
+        downloads.prepare(clips.compactMap { library.download(for: $0) }, library: library)
+        publishSettings()
+    }
+
+    private func startDownloads(_ plan: AerialDownloadPlan) {
+        downloads.start(plan, library: library) { [weak self] clip in
+            guard let self else { return }
+            if let current = scheduleState(at: Date())?.scene, aerialLocation?.clips[current]?.id == clip.id {
+                message = nil
+                refresh(force: true)
+            } else {
+                publishSettings()
+            }
+        }
+        publishSettings()
     }
 
     private func takeForegroundPromptRequest() -> Bool {
@@ -347,12 +334,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
         let next = current?.next.map { format($0, from: date) }
         let clips = aerialLocation?.clips ?? [:]
         let customMinutes = customSchedule?.minutes ?? [:]
+        let solar = scheduleMode == .solar ? solarSchedule(at: date) : nil
+        let solarTimes = solar.map {
+            tr("Sunrise %@ · Sunset %@", clock($0.sunrise), clock($0.sunset)) + " · "
+                + tr("Civil Dusk %@", clock($0.dusk))
+        }
         let times: [Scene: String]
         if scheduleMode == .custom {
             times = customMinutes.mapValues { CustomSchedule.label(for: $0) }
         } else {
-            let schedule = solarSchedule(at: date)
-            times = Dictionary(uniqueKeysWithValues: clips.keys.map { ($0, clock(schedule?.startTime(for: $0))) })
+            times = Dictionary(uniqueKeysWithValues: clips.keys.map { ($0, clock(solar?.startTime(for: $0))) })
         }
         let usingEstimate = macCoordinates == nil && useTimeZoneEstimate && timeZoneEstimate != nil
         let locationDetail = macCoordinates != nil ? tr("Location access is enabled")
@@ -366,6 +357,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
             scene: current?.scene,
             nextScene: next,
             times: times,
+            solarTimes: solarTimes,
             readyVideos: Set(clips.compactMap { library.localVideo(for: $0.value) != nil ? $0.key : nil }),
             location: locationDetail,
             needsLocationSettings: needsLocationSettings,

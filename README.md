@@ -1,10 +1,16 @@
-# Solar Aerials
+# Wallpaper Scheduler
+
+按当地日出日落或自定义时间切换 macOS 原生航拍壁纸和屏幕保护程序。
 
 支持 macOS 14 Sonoma 及更高版本，包括 macOS 15 Sequoia、macOS 26 Tahoe 和 macOS 27 Golden Gate。安装包为通用版本，适用于运行受支持 macOS 的 Apple 芯片和 Intel Mac。Apple 从 macOS 14 开始提供原生航拍壁纸。
 
 [下载 macOS 安装包](https://github.com/oliver-nyk/solar-aerials/releases/latest)。
 
-1. 退出菜单栏里仍在运行的旧版「金门壁纸」，再打开「Solar Aerials.app」。首次主动打开时，如果还未授权，macOS 会询问一次是否允许定位。设置窗口右上方的「风景地点」可选择航拍组。
+[查看更新日志](CHANGELOG.md)。
+
+macOS 26 及更新版本的设置窗口使用原生 Liquid Glass 控件。macOS 14 和 15 使用标准控件。
+
+1. 退出菜单栏里仍在运行的 Solar Aerials 或更早版本，再打开「Wallpaper Scheduler.app」。首次主动打开时，如果还未授权，macOS 会询问一次是否允许定位。设置窗口右上方的「风景地点」可选择航拍组。
 2. 要让应用接管当前桌面，先在「系统设置 → 壁纸」选择任意一张下列组内的原生航拍。
 3. 在应用中开启「自动切换壁纸」，然后在「切换时间」中选择「日出与日落」或「自定义时间」。
 
@@ -24,7 +30,9 @@
 
 每个地点沿用 Mac 所在地的太阳时刻。金门大桥在日出、日落前约 30 分钟、日落以及民用暮光结束时切换。有独立晨景的地点会在日出时显示晨景，白天画面通常在一小时后开始。某组缺少的时段会跳过，当前图像会留到下一个有相应素材的时段。应用使用 [NOAA 太阳位置公式](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) 在本机计算时刻。
 
-应用只使用已在 macOS 航拍缓存里的视频，应用内的地点选择和自动切换都不会下载视频。未缓存的视频在预览下标出。要获取它，可以之后手动打开系统壁纸设置，选择对应的 Apple 航拍。缺视频时保留当前壁纸。
+航拍卡片显示「未下载」「下载中」或「可用」。点卡片的「下载」获取单段航拍，或点「下载排程缺少的视频」一次补齐当前排程中的素材。确认前会显示 Apple 服务器提供的预计大小。选择地点和自动切换本身不会发起下载。
+
+视频直接从 Apple 下载到 macOS 原生航拍缓存，桌面和屏幕保护程序可共用。若系统保护缓存目录、未提供下载地址或下载失败，可点「打开壁纸设置」，在系统设置中获取对应航拍。缺视频时保留当前壁纸。
 
 默认仅在菜单栏显示。关闭窗口后应用可继续切换壁纸，点击菜单栏图标中的「打开设置窗口」可重新打开。可在设置窗口开启「在程序坞中显示」。自动切换通过当前 macOS 的壁纸配置格式更新原生资源 ID，由系统播放航拍动画。macOS 更新可能影响这个未公开接口。
 
@@ -34,10 +42,8 @@
 
 ## 构建
 
-在装有 Xcode 的 Mac 上，从源码目录运行 `bash ./build.sh`。应用生成在 `build/Solar Aerials.app`，使用本地临时签名。
+在装有 macOS 26 或更新 SDK 的 Xcode 中，从源码目录运行 `bash ./build.sh`。应用生成在 `build/Wallpaper Scheduler.app`，使用本地临时签名。
 
 ## 图标
 
-原图用内置图像生成工具编辑。图稿铺满圆角轮廓，按 macOS 图标比例封装为 `Resources/AppIcon.icns`。图标轮廓参考 [Apple 的图标设计说明](https://developer.apple.com/videos/play/wwdc2025/220/)。
-
-> Edit target: the supplied existing Golden Gate Bridge sunset app-icon artwork. Preserve the familiar red suspension bridge with two towers and arcing cables, the warm yellow sun centered low behind it, the indigo-to-coral sky, and the blue bay at the base. Change the image into raw, square, completely opaque, full-bleed macOS app-icon artwork to be masked by the operating system. Remove its transparent padding and all rounded-rectangle edges: extend the sky and bay seamlessly across the edges and into absolutely all four corners. Pixels in every corner must be part of the sky or the water. Keep the two bridge towers, sun, and reflections recognizable and within the central safe area. Straight-on flat artwork, no icon tile silhouette inside the square, no outline, no frame, no bezel, no gray or white outer region, no shadow outside, no backdrop around the art, no perspective mockup, no text. Return only the full-bleed square artwork.
+图标由日景和夜景两张叠放的风景卡片组成，封装在 `Resources/AppIcon.icns`。

@@ -7,7 +7,6 @@
 "Today's Changes" = "今日切換";
 "Landscape" = "風景地點";
 "No landscapes with time-of-day variants are available." = "系統桌布目錄中沒有可用的多時段風景。";
-"Video not downloaded" = "影片未下載";
 "Settings" = "設定";
 "Switch with Sunrise and Sunset" = "按日出日落自動切換";
 "Location Services" = "Mac 定位";
@@ -57,7 +56,6 @@
 "Current Scene · %@" = "目前時段 · %@";
 "Next Change · %@" = "下次切換 · %@";
 "%@ was not found in the system wallpaper catalog." = "系統桌布目錄中找不到%@航拍。";
-"%@ isn't downloaded. You can get it in Wallpaper settings." = "%@ 尚未下載，可在系統桌布設定中取得";
 "Landscape · %@" = "風景 · %@";
 "Local Time %@ · %@" = "本地時間 %@ · %@";
 "Sunrise %@ · Sunset %@" = "今日日出 %@ · 日落 %@";
@@ -93,3 +91,23 @@
 "Apply Current Scene" = "套用目前航拍場景";
 "First select a supported aerial for your wallpaper or screen saver." = "請先在系統設定中為桌布或螢幕保護程式選擇支援的航拍。";
 "No supported aerials are available yet. Open Wallpaper settings to load this Mac’s catalog." = "暫未找到支援的航拍。開啟系統桌布設定以載入這部 Mac 的航拍目錄。";
+
+"Download Missing Videos…" = "下載排程缺少的影片…";
+"Checking download size…" = "正在查詢下載大小…";
+"Some videos can be downloaded in System Wallpaper Settings." = "部分影片可在系統桌布設定中下載。";
+"Download Aerial Video?" = "下載這段航拍？";
+"Download Aerial Videos?" = "下載這些航拍？";
+"Download" = "下載";
+"Available" = "可用";
+"Downloading" = "下載中";
+"Not Downloaded" = "未下載";
+"Download Failed" = "下載失敗";
+"Download…" = "下載…";
+"Retry Download…" = "重試下載…";
+"Estimated size: %@" = "預估大小：%@";
+"Estimated size: at least %@. Some sizes are unavailable." = "預估至少 %@，部分影片的大小暫時無法查詢。";
+"Estimated size unavailable" = "暫時無法查詢預估大小";
+"This Mac’s wallpaper cache is protected. Download these videos in System Wallpaper Settings." = "這台 Mac 的桌布快取受系統保護。請在系統桌布設定中下載這些影片。";
+"There isn’t enough disk space for these downloads." = "磁碟可用空間不足，無法下載。";
+"Apple didn’t return a complete aerial video." = "未收到完整的 Apple 航拍影片。";
+"%@ isn’t downloaded yet." = "%@ 尚未下載。";
