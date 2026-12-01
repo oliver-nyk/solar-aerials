@@ -4,7 +4,7 @@
 
 支持 macOS 14 Sonoma 及更高版本，包括 macOS 15 Sequoia、macOS 26 Tahoe 和 macOS 27 Golden Gate。安装包为通用版本，适用于运行受支持 macOS 的 Apple 芯片和 Intel Mac。Apple 从 macOS 14 开始提供原生航拍壁纸。
 
-[下载 macOS 安装包](https://github.com/oliver-nyk/solar-aerials/releases/latest)。
+[下载 macOS 安装包](https://github.com/oliver-nyk/wallpaper-scheduler/releases/latest)。
 
 [查看更新日志](CHANGELOG.md)。
 
