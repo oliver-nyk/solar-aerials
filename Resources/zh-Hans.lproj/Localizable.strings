@@ -111,3 +111,10 @@
 "There isn’t enough disk space for these downloads." = "磁盘可用空间不足，无法下载。";
 "Apple didn’t return a complete aerial video." = "未收到完整的 Apple 航拍视频。";
 "%@ isn’t downloaded yet." = "%@ 尚未下载。";
+
+"Setup Check" = "设置检查";
+"Ready" = "已就绪";
+"Choose a supported Apple aerial in System Settings → Wallpaper." = "请在「系统设置 → 壁纸」中选用一张支持的 Apple 航拍。";
+"Use your location for sunrise and sunset, or choose custom times." = "允许定位以获取当地日出日落时间，或使用自定义时间。";
+"Downloading %@ for your schedule." = "正在下载排程所需的%@场景。";
+"Download %@ for your schedule." = "请下载排程所需的%@场景。";
