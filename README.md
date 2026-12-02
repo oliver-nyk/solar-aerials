@@ -1,49 +1,54 @@
 # Wallpaper Scheduler
 
-按当地日出日落或自定义时间切换 macOS 原生航拍壁纸和屏幕保护程序。
+**English** · [简体中文](README.zh-CN.md)
 
-支持 macOS 14 Sonoma 及更高版本，包括 macOS 15 Sequoia、macOS 26 Tahoe 和 macOS 27 Golden Gate。安装包为通用版本，适用于运行受支持 macOS 的 Apple 芯片和 Intel Mac。Apple 从 macOS 14 开始提供原生航拍壁纸。
+Schedule macOS aerial wallpapers and screen savers around local sunrise and sunset or at times you choose.
 
-[下载 macOS 安装包](https://github.com/oliver-nyk/wallpaper-scheduler/releases/latest)。
+[Download for macOS](https://github.com/oliver-nyk/wallpaper-scheduler/releases/latest) · [Changelog (Chinese)](CHANGELOG.md)
 
-[查看更新日志](CHANGELOG.md)。
+## Get started
 
-macOS 26 及更新版本的设置窗口使用原生 Liquid Glass 控件。macOS 14 和 15 使用标准控件。
+Wallpaper Scheduler supports macOS 14 Sonoma and later. The universal build runs on Apple silicon and Intel Macs running a supported macOS version. The settings window uses native Liquid Glass controls on macOS 26 and later, with standard controls on macOS 14 and 15.
 
-1. 退出菜单栏里仍在运行的 Solar Aerials 或更早版本，再打开「Wallpaper Scheduler.app」。首次主动打开时，如果还未授权，macOS 会询问一次是否允许定位。设置窗口右上方的「风景地点」可选择航拍组。
-2. 要让应用接管当前桌面，先在「系统设置 → 壁纸」选择任意一张下列组内的原生航拍。
-3. 在应用中开启「自动切换壁纸」，然后在「切换时间」中选择「日出与日落」或「自定义时间」。
+1. If Solar Aerials or an earlier version is running, quit it from the menu bar. Unzip the download and open **Wallpaper Scheduler.app**. If location access hasn’t been granted, macOS will ask when you first open the app. Choose an aerial collection from the **Landscape** menu in the upper-right corner of Settings.
+2. In **System Settings → Wallpaper**, select an Apple aerial from one of the collections offered in the app.
+3. Turn on **Automatically Switch Wallpaper** and choose **Sunrise and Sunset** or **Custom Times** under **Schedule**.
 
-应用会沿用 macOS 记住的定位授权，不会在以后打开时重复询问。如果曾拒绝，可以点击「打开定位设置」，在「隐私与安全性 → 定位服务」中更改。
+Available collections and scenes come from the Apple aerial catalog on your Mac. They vary by macOS version and can include Golden Gate Bridge, Lake Tahoe, and Sequoia National Park. A collection can work with a single scene. If no collections appear, open **System Settings → Wallpaper** to load the catalog and return to the app.
 
-可选地点来自本机的 Apple 航拍目录。金门大桥、太浩湖、红杉国家公园等地点和时段按各系统提供的素材显示。某组选项只剩一段视频时仍可使用。目录为空时，可先打开系统壁纸设置以加载航拍目录，再回到应用。
+The app follows your macOS language settings. It supports English, Simplified Chinese, and Traditional Chinese, and defaults to English for other languages. Reopening the app brings you back to the running instance. If an older copy still starts at login, disable its login item in System Settings and enable **Launch at Login** in Wallpaper Scheduler.
 
-应用界面跟随 macOS 的语言设置，支持英语、简体中文和繁体中文。其他语言使用英文界面。新版只运行一个实例，重复打开会回到已有实例。如果曾为旧版启用登录时启动，可以在系统设置中关闭旧副本的登录项，再在新版中启用。
+## Location access
 
-## 定位失败
+macOS remembers your location permission. If you previously denied access, use **Open Location Settings** and go to **Privacy & Security → Location Services** to change it.
 
-如果已经允许定位但 macOS 暂时无法返回位置，可以打开 Wi‑Fi 后点「重试定位」。也可以选择「使用时区估算」，按本机时区的代表城市计算近似日出和日落。这个选项只读取本机的时区数据，实际位置恢复后会优先使用 macOS 定位。
+If access is enabled but macOS can’t find your location, turn on Wi-Fi and select **Retry Location**. You can also choose **Use Time Zone Estimate** to approximate sunrise and sunset from a representative city in your Mac’s time zone. The estimate uses local time-zone data. The app uses the location reported by macOS when it becomes available again.
 
-## 切换时间
+## Switching times
 
-在「自定义时间」模式下，点「编辑时间」为每一段航拍设置开始时间。取消勾选可将该航拍移出轮播，至少保留一段。每个风景地点的设置单独保存，每天按 Mac 的本地时间重复，自定义模式不需要定位。
+- **Custom Times** lets you set a start time for each scene under **Edit Times…**. Uncheck scenes you want to skip, keeping at least one enabled. Times are saved per collection and repeat daily in your Mac’s local time. This mode works without location access.
+- **Sunrise and Sunset** uses solar times for your Mac’s location. Golden Gate Bridge changes at sunrise, about 30 minutes before sunset, at sunset, and at the end of civil twilight. For collections with separate morning and daytime scenes, the morning scene starts at sunrise and the daytime scene generally begins an hour later. If a scene is missing from a collection, the current scene stays in place until the next available scheduled scene. The app calculates solar times locally using [NOAA’s solar position equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF).
 
-每个地点沿用 Mac 所在地的太阳时刻。金门大桥在日出、日落前约 30 分钟、日落以及民用暮光结束时切换。有独立晨景的地点会在日出时显示晨景，白天画面通常在一小时后开始。某组缺少的时段会跳过，当前图像会留到下一个有相应素材的时段。应用使用 [NOAA 太阳位置公式](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) 在本机计算时刻。
+## Aerial downloads
 
-航拍卡片显示「未下载」「下载中」或「可用」。点卡片的「下载」获取单段航拍，或点「下载排程缺少的视频」一次补齐当前排程中的素材。确认前会显示 Apple 服务器提供的预计大小。选择地点和自动切换本身不会发起下载。
+Each scene card shows whether the video is **Not Downloaded**, **Downloading**, or **Available**. Download a single scene from its card, or select **Download Missing Videos…** to get all missing videos for the current schedule. The confirmation shows the estimated size when Apple provides it. Downloads begin after you confirm.
 
-视频直接从 Apple 下载到 macOS 原生航拍缓存，桌面和屏幕保护程序可共用。若系统保护缓存目录、未提供下载地址或下载失败，可点「打开壁纸设置」，在系统设置中获取对应航拍。缺视频时保留当前壁纸。
+Videos download from Apple into the macOS aerial cache and can be shared by the wallpaper and screen saver. If the cache is protected, a download URL is unavailable, or a download fails, use **Open Wallpaper Settings** to get the aerial in System Settings. The current wallpaper stays in place when a scheduled video is missing.
 
-默认仅在菜单栏显示。关闭窗口后应用可继续切换壁纸，点击菜单栏图标中的「打开设置窗口」可重新打开。可在设置窗口开启「在程序坞中显示」。自动切换通过当前 macOS 的壁纸配置格式更新原生资源 ID，由系统播放航拍动画。macOS 更新可能影响这个未公开接口。
+## Menu bar and screen saver
 
-## 屏幕保护程序
+Wallpaper Scheduler runs in the menu bar by default and keeps switching scenes when you close its window. Select **Open Settings…** from the menu bar icon to reopen it, or turn on **Show in Dock** to give it a Dock icon.
 
-「同步屏幕保护程序」默认开启。桌面和屏幕保护程序使用同一段 Apple 原生航拍，并遵循同一套日出日落或自定义时间。若尚未选择支持的航拍，请先在「系统设置 → 壁纸」为壁纸或屏幕保护程序选择一张。停用同步后可以在系统设置中单独更改屏保。屏保何时开始播放由 macOS 的屏幕保护程序设置决定。
+**Sync Screen Saver** is enabled by default. Your wallpaper and screen saver can then follow the same schedule and use the same Apple aerial. Choose a supported aerial in System Settings first. Turn off synchronization to choose a separate screen saver. macOS controls when the screen saver starts.
 
-## 构建
+The app updates the native aerial selection in macOS’s wallpaper configuration so the system can play the animation. macOS updates may affect this undocumented interface.
 
-在装有 macOS 26 或更新 SDK 的 Xcode 中，从源码目录运行 `bash ./build.sh`。应用生成在 `build/Wallpaper Scheduler.app`，使用本地临时签名。
+## Build from source
 
-## 图标
+With Xcode and the macOS 26 SDK or later installed, run:
 
-图标由日景和夜景两张叠放的风景卡片组成，封装在 `Resources/AppIcon.icns`。
+```sh
+bash ./build.sh
+```
+
+The build creates `build/Wallpaper Scheduler.app` with a local ad-hoc signature. The app icon, two overlapping landscape cards showing day and night, is bundled as `Resources/AppIcon.icns`.
