@@ -329,7 +329,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
     }
 
     private func publishSettings(at date: Date = Date()) {
-        guard settingsWindow != nil else { return }
+        guard settingsWindow?.isVisible == true else { return }
         let current = scheduleState(at: date)
         let next = current?.next.map { format($0, from: date) }
         let clips = aerialLocation?.clips ?? [:]
@@ -346,6 +346,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
             times = Dictionary(uniqueKeysWithValues: clips.keys.map { ($0, clock(solar?.startTime(for: $0))) })
         }
         let usingEstimate = macCoordinates == nil && useTimeZoneEstimate && timeZoneEstimate != nil
+        let readyVideos = Set(clips.compactMap { library.localVideo(for: $0.value) != nil ? $0.key : nil })
         let locationDetail = macCoordinates != nil ? tr("Location access is enabled")
             : usingEstimate ? tr("Estimated from the time zone · %@", TimeZone.current.identifier) : locationStatus
         let snapshot = SettingsSnapshot(
@@ -358,7 +359,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
             nextScene: next,
             times: times,
             solarTimes: solarTimes,
-            readyVideos: Set(clips.compactMap { library.localVideo(for: $0.value) != nil ? $0.key : nil }),
+            readyVideos: readyVideos,
             location: locationDetail,
             needsLocationSettings: needsLocationSettings,
             canRetryLocation: macCoordinates == nil && !needsLocationSettings,
@@ -367,9 +368,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, @preco
             usingTimeZoneEstimate: usingEstimate,
             wallpaperMessage: message,
             showInDock: NSApp.activationPolicy() == .regular,
-            syncScreenSaver: syncScreenSaver
+            syncScreenSaver: syncScreenSaver,
+            setupCheck: setupCheck(current: current, readyVideos: readyVideos, usingEstimate: usingEstimate)
         )
         if settingsModel.snapshot != snapshot { settingsModel.snapshot = snapshot }
+    }
+
+    private func setupCheck(current: (scene: Scene, next: WallpaperChange?)?, readyVideos: Set<Scene>,
+                            usingEstimate: Bool) -> SetupCheck? {
+        guard let aerialLocation else { return .catalog }
+        switch nativeWallpaper.selectionStatus(allowedIDs: library.assetIDs, syncScreenSaver: syncScreenSaver) {
+        case .needsAerial: return .systemAerial
+        case .unavailable: return .systemUnavailable
+        case .ready: break
+        }
+        if scheduleMode == .solar, macCoordinates == nil, !usingEstimate { return .location }
+        guard let current else { return nil }
+        for scene in [current.scene, current.next?.scene].compactMap({ $0 }) where !readyVideos.contains(scene) {
+            if let clip = aerialLocation.clips[scene] {
+                let canDownload = library.download(for: clip)?.writableDirectory != nil
+                return .video(scene, canDownload: canDownload)
+            }
+        }
+        return nil
     }
 
     private func format(_ next: WallpaperChange, from date: Date) -> String {

@@ -1,6 +1,10 @@
 import Foundation
 
 struct NativeWallpaper {
+    enum SelectionStatus {
+        case ready, needsAerial, unavailable
+    }
+
     enum ApplyError: LocalizedError {
         case unsupportedStore, noLandscapeSelection(includingScreenSaver: Bool), storeChanged, restartFailed
 
@@ -23,6 +27,19 @@ struct NativeWallpaper {
         self.indexURL = indexURL ?? support.appendingPathComponent("com.apple.wallpaper/Store/Index.plist")
     }
 
+    func selectionStatus(allowedIDs: Set<String>, syncScreenSaver: Bool) -> SelectionStatus {
+        do {
+            let data = try Data(contentsOf: indexURL)
+            let selection = try Self.replacingSelection(in: data, with: nil, allowedIDs: allowedIDs,
+                                                        syncScreenSaver: syncScreenSaver)
+            return selection.matched > 0 ? .ready : .needsAerial
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return .needsAerial
+        } catch {
+            return .unavailable
+        }
+    }
+
     func apply(assetID: String, allowedIDs: Set<String>, syncScreenSaver: Bool, retryAgentReload: Bool) throws {
         let original = try Data(contentsOf: indexURL)
         let update = try Self.replacingSelection(in: original, with: assetID.uppercased(),
@@ -38,11 +55,11 @@ struct NativeWallpaper {
         }
     }
 
-    static func replacingSelection(in data: Data, with assetID: String, allowedIDs: Set<String>,
+    static func replacingSelection(in data: Data, with assetID: String?, allowedIDs: Set<String>,
                                    syncScreenSaver: Bool) throws
         -> (data: Data?, matched: Int) {
         var format = PropertyListSerialization.PropertyListFormat.binary
-        guard allowedIDs.contains(assetID),
+        guard assetID.map(allowedIDs.contains) ?? true,
               var index = try PropertyListSerialization.propertyList(from: data, format: &format) as? [String: Any],
               index["SystemDefault"] != nil || index["Spaces"] != nil else {
             throw ApplyError.unsupportedStore
@@ -65,7 +82,8 @@ struct NativeWallpaper {
             return (content, choice, configuration, id.uppercased())
         }
 
-        func updateAerial(_ original: Record, _ selected: (content: Record, choice: Record, configuration: Record, id: String)) throws -> Record {
+        func updateAerial(_ original: Record, _ selected: (content: Record, choice: Record, configuration: Record, id: String),
+                          assetID: String) throws -> Record {
             var selected = selected
             selected.configuration["assetID"] = assetID
             selected.choice["Configuration"] = try PropertyListSerialization.data(
@@ -78,7 +96,7 @@ struct NativeWallpaper {
             return record
         }
 
-        func makeScreenSaver(from original: Record?) throws -> Record {
+        func makeScreenSaver(from original: Record?, assetID: String) throws -> Record {
             let configuration = try PropertyListSerialization.data(fromPropertyList: ["assetID": assetID],
                                                                    format: .binary, options: 0)
             let choice: Record = ["Provider": provider, "Configuration": configuration, "Files": []]
@@ -96,8 +114,8 @@ struct NativeWallpaper {
                let linked = entry["Linked"] as? Record, let selected = selection(in: linked),
                allowedIDs.contains(selected.id) {
                 matched += 1
-                if selected.id == assetID { return result }
-                let updated = try updateAerial(linked, selected)
+                guard let assetID, selected.id != assetID else { return result }
+                let updated = try updateAerial(linked, selected, assetID: assetID)
                 if syncScreenSaver {
                     result["Linked"] = updated
                 } else {
@@ -117,17 +135,18 @@ struct NativeWallpaper {
             let managesIdle = idleSelection.map { allowedIDs.contains($0.id) } ?? false
             if let desktop, let desktopSelection, managesDesktop {
                 matched += 1
-                if desktopSelection.id != assetID {
-                    result["Desktop"] = try updateAerial(desktop, desktopSelection)
+                if let assetID, desktopSelection.id != assetID {
+                    result["Desktop"] = try updateAerial(desktop, desktopSelection, assetID: assetID)
                 }
             }
             if syncScreenSaver && (managesDesktop || managesIdle) {
                 if !managesDesktop { matched += 1 }
+                guard let assetID else { return result }
                 if idleSelection?.id != assetID {
                     if let idle, let idleSelection {
-                        result["Idle"] = try updateAerial(idle, idleSelection)
+                        result["Idle"] = try updateAerial(idle, idleSelection, assetID: assetID)
                     } else {
-                        result["Idle"] = try makeScreenSaver(from: idle)
+                        result["Idle"] = try makeScreenSaver(from: idle, assetID: assetID)
                     }
                 }
                 if managesDesktop && entry["Type"] as? String != "individual" {
@@ -160,10 +179,10 @@ struct NativeWallpaper {
             }
         }
         // macOS may store a separate, all-displays screen saver at this level.
-        if syncScreenSaver && matched > 0,
+        if let assetID, syncScreenSaver && matched > 0,
            var global = index["AllSpacesAndDisplays"] as? Record, global["Type"] as? String == "idle",
            let idle = global["Idle"] as? Record, selection(in: idle)?.id != assetID {
-            global["Idle"] = try makeScreenSaver(from: idle)
+            global["Idle"] = try makeScreenSaver(from: idle, assetID: assetID)
             index["AllSpacesAndDisplays"] = global
         }
         return (edited ? try PropertyListSerialization.data(fromPropertyList: index, format: format, options: 0) : nil, matched)

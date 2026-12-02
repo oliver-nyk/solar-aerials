@@ -1,6 +1,11 @@
 import ServiceManagement
 import SwiftUI
 
+enum SetupCheck: Equatable {
+    case catalog, systemAerial, systemUnavailable, location
+    case video(Scene, canDownload: Bool)
+}
+
 struct SettingsSnapshot: Equatable {
     var locationID = ""
     var automatic = false
@@ -21,6 +26,7 @@ struct SettingsSnapshot: Equatable {
     var wallpaperMessage: String?
     var showInDock = false
     var syncScreenSaver = true
+    var setupCheck: SetupCheck?
 }
 
 @MainActor
@@ -89,6 +95,21 @@ struct SettingsView: View {
 
     var content: some View {
         VStack(alignment: .leading, spacing: 22) {
+            if let check = state.setupCheck {
+                setupCheckCard(check)
+            } else {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                        .accessibilityHidden(true)
+                    Text(tr("Setup Check")).fontWeight(.medium)
+                    Spacer()
+                    Text(tr("Ready")).foregroundStyle(.secondary)
+                }
+                .font(.subheadline)
+                .padding(.horizontal, 4)
+                .accessibilityElement(children: .combine)
+            }
             overview
             scenes
             settings
@@ -96,6 +117,60 @@ struct SettingsView: View {
         .frame(maxWidth: 800)
         .padding(24)
         .frame(maxWidth: .infinity)
+    }
+
+    private func setupCheckCard(_ check: SetupCheck) -> some View {
+        settingsRow(tr("Setup Check"), detail: setupDetail(check), icon: "checklist") {
+            switch check {
+            case .catalog, .systemAerial, .systemUnavailable:
+                Button(tr("Open Wallpaper Settings"), action: actions.openWallpaperSettings)
+                    .aerialButtonStyle()
+            case .location:
+                Button(tr("Custom Times")) { actions.selectScheduleMode(.custom) }
+                    .aerialButtonStyle()
+                if state.needsLocationSettings {
+                    Button(tr("Open Location Settings"), action: actions.openLocationSettings)
+                        .aerialButtonStyle()
+                } else {
+                    Button(tr("Retry Location"), action: actions.retryLocation)
+                        .aerialButtonStyle()
+                        .disabled(state.locating)
+                }
+            case .video(let scene, let canDownload):
+                if let clip = selectedLocation?.clips[scene], canDownload {
+                    if downloads.activeIDs.contains(clip.id) {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Button(tr("Download…")) { actions.prepareDownloads([clip]) }
+                            .aerialButtonStyle()
+                            .disabled(downloads.busy)
+                    }
+                } else {
+                    Button(tr("Open Wallpaper Settings"), action: actions.openWallpaperSettings)
+                        .aerialButtonStyle()
+                }
+            }
+        }
+        .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func setupDetail(_ check: SetupCheck) -> String {
+        switch check {
+        case .catalog:
+            tr("No supported aerials are available yet. Open Wallpaper settings to load this Mac’s catalog.")
+        case .systemAerial:
+            tr("Choose a supported Apple aerial in System Settings → Wallpaper.")
+        case .systemUnavailable:
+            tr("Couldn't read the wallpaper settings for this macOS version.")
+        case .location:
+            state.locating ? tr("Waiting for location") : tr("Use your location for sunrise and sunset, or choose custom times.")
+        case .video(let scene, _):
+            if let clip = selectedLocation?.clips[scene], downloads.activeIDs.contains(clip.id) {
+                tr("Downloading %@ for your schedule.", scene.title)
+            } else {
+                tr("Download %@ for your schedule.", scene.title)
+            }
+        }
     }
 
     @ViewBuilder
